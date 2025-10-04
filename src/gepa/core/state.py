@@ -1,6 +1,8 @@
 # Copyright (c) 2025 Lakshya A Agrawal and the GEPA contributors
 # https://github.com/gepa-ai/gepa
 
+from collections import defaultdict
+from dataclasses import field
 import json
 import os
 from typing import Any, Callable, Generic
@@ -35,6 +37,27 @@ class GEPAState(Generic[RolloutOutput]):
 
     best_outputs_valset: list[tuple[int, list[RolloutOutput]]] | None = None
 
+    #track questions
+    question_performance: dict[int, list[float]]
+    question_difficulties: dict[int, float]
+    
+    def update_question_scores(self, question_ids: list[int], scores: list[float]):
+        """Update performance for specific questions"""
+        for qid, score in zip(question_ids, scores):
+            self.question_performance[qid].append(score)
+            # Update difficulty as moving average of error rates
+            error_rates = [1.0 - s for s in self.question_performance[qid]]
+            self.question_difficulties[qid] = sum(error_rates) / len(error_rates)
+    
+    def get_question_weights(self, trainset_size: int, adaptation_strength: float = 1.0) -> list[float]:
+        """Get sampling weights based on question difficulties"""
+        weights = []
+        for qid in range(trainset_size):
+            difficulty = self.question_difficulties.get(qid, 0.5)  # Default neutral
+            weight = 1.0 + adaptation_strength * difficulty
+            weights.append(weight)
+        return weights
+
     def __init__(
         self,
         seed_candidate: dict[str, str],
@@ -65,6 +88,10 @@ class GEPAState(Generic[RolloutOutput]):
             self.best_outputs_valset = [[(0, output)] for output in base_valset_eval_output[0]]
 
         self.full_program_trace = []
+        
+        # Initialize question tracking attributes
+        self.question_performance = defaultdict(list)
+        self.question_difficulties = {}
 
     def is_consistent(self):
         assert len(self.program_candidates) == len(self.program_full_scores_val_set)

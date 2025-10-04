@@ -24,7 +24,7 @@ class ReflectionComponentSelector(Protocol):
 
 
 class BatchSampler(Protocol):
-    def next_minibatch_indices(self, trainset_size: int, iteration: int) -> list[int]: ...
+    def next_minibatch_indices(self, trainset_size: int, iteration: int, state: GEPAState = None) -> list[int]: ...
 
 
 class LanguageModel(Protocol):

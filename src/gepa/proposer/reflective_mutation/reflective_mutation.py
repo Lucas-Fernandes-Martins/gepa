@@ -86,12 +86,18 @@ class ReflectiveMutationProposer(ProposeNewCandidate):
 
         self.experiment_tracker.log_metrics({"iteration": i, "selected_program_candidate": curr_prog_id}, step=i)
 
-        subsample_ids = self.batch_sampler.next_minibatch_indices(len(self.trainset), i - 1)
+        print("Alternate strategy for sampling...")
+        subsample_ids = self.batch_sampler.next_minibatch_indices(len(self.trainset), i - 1, state)
         state.full_program_trace[-1]["subsample_ids"] = subsample_ids
         minibatch = [self.trainset[j] for j in subsample_ids]
 
         # 1) Evaluate current program with traces
         eval_curr = self.adapter.evaluate(minibatch, curr_prog, capture_traces=True)
+
+        state.update_question_scores(subsample_ids, eval_curr.scores)
+
+        print(f"Scores on subsample: {eval_curr.scores}")
+
         if not eval_curr.trajectories or len(eval_curr.trajectories) == 0:
             self.logger.log(f"Iteration {i}: No trajectories captured. Skipping.")
             return None

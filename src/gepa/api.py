@@ -14,7 +14,7 @@ from gepa.logging.logger import LoggerProtocol, StdOutLogger
 from gepa.proposer.merge import MergeProposer
 from gepa.proposer.reflective_mutation.base import LanguageModel, ReflectionComponentSelector
 from gepa.proposer.reflective_mutation.reflective_mutation import ReflectiveMutationProposer
-from gepa.strategies.batch_sampler import EpochShuffledBatchSampler
+from gepa.strategies.batch_sampler import EpochShuffledBatchSampler, CurriculumBatchSampler
 from gepa.strategies.candidate_selector import CurrentBestCandidateSelector, ParetoCandidateSelector
 from gepa.strategies.component_selector import (
     AllReflectionComponentSelector,
@@ -133,6 +133,9 @@ def optimize(
     # Reproducibility
     - seed: The seed to use for the random number generator.
     """
+
+    print("NEW GEPA VERSION RUNNING")
+
     if adapter is None:
         assert task_lm is not None, (
             "Since no adapter is provided, GEPA requires a task LM to be provided. Please set the `task_lm` parameter."
@@ -218,8 +221,8 @@ def optimize(
 
         module_selector = module_selector_cls()
 
-    batch_sampler = EpochShuffledBatchSampler(minibatch_size=reflection_minibatch_size, rng=rng)
-
+    batch_sampler = CurriculumBatchSampler(minibatch_size=reflection_minibatch_size, rng=rng) #EpochShuffledBatchSampler(minibatch_size=reflection_minibatch_size, rng=rng)
+    
     experiment_tracker = create_experiment_tracker(
         use_wandb=use_wandb,
         wandb_api_key=wandb_api_key,
